@@ -1,5 +1,5 @@
 @echo off
-title Hjulskift-liste
+title Værkstedsassistenten
 cd /d "%~dp0"
 
 :: ================================================
@@ -48,16 +48,16 @@ if not exist "%~dp0node_modules\.bin\playwright" (
 ::  Vaelg dag og kør
 :: ================================================
 echo ================================================
-echo   Hjulskift-liste
+echo   Værkstedsassistenten
 echo ================================================
 echo.
 
 powershell -ExecutionPolicy Bypass -File "%~dp0vaelg_dag.ps1"
 
 if %errorlevel% == 0 (
-    node hjulskift.js --dag=idag
+    node vaerkstedsassistenten.js --dag=idag
 ) else (
-    node hjulskift.js --dag=naeste
+    node vaerkstedsassistenten.js --dag=naeste
 )
 
 pause

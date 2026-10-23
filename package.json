@@ -1,11 +1,11 @@
 {
-  "name": "hjulskift",
+  "name": "vaerkstedsassistenten",
   "version": "1.0.0",
   "description": "",
-  "main": "hjulskift.js",
-  "bin": "hjulskift.js",
+  "main": "vaerkstedsassistenten.js",
+  "bin": "vaerkstedsassistenten.js",
   "scripts": {
-    "build": "npx @yao-pkg/pkg . --targets node20-win-x64 --output \"Hjulskift.exe\""
+    "build": "npx @yao-pkg/pkg . --targets node20-win-x64 --output \"Værkstedsassistenten.exe\""
   },
   "keywords": [],
   "author": "",
@@ -28,8 +28,8 @@
     ],
     "properties": {
       "CompanyName": "Tim Ravn",
-      "FileDescription": "Hjulskift-liste",
-      "ProductName": "Hjulskift",
+      "FileDescription": "Værkstedsassistenten",
+      "ProductName": "Værkstedsassistenten",
       "ProductVersion": "1.0.0"
     }
   }

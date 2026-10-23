@@ -1,5 +1,5 @@
 /**
- * Hjulskift-liste generator — API-version
+ * Værkstedsassistenten — hjulskift-liste generator — API-version
  * Bruger FTZ+ PlannerOverviewCalendar API direkte (ingen museklik)
  */
 
@@ -124,7 +124,7 @@ async function selectDay() {
 
 async function run() {
   console.log('================================================');
-  console.log('  Hjulskift-liste — FTZ+ Planner');
+  console.log('  Værkstedsassistenten — Hjulskift-liste — FTZ+ Planner');
   console.log('================================================\n');
 
   await ensureBrowser();
