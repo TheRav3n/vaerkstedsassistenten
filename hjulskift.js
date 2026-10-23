@@ -34,6 +34,12 @@ const KEYWORDS = [
   'sommerhj', 'vinterhj', 'hjulmont', 'montere hjul', 'monte hjul',
 ];
 
+// Genkender dæk-dimension, fx "205/55R16"
+const DAEK_SIZE_RE = /\b\d{3}\/\d{2}\s*r\s*\d{2}\b/i;
+// "Montering af nye dæk" skal kun på listen når det udtrykkeligt er noteret på lager
+const MONTERING_RE = /monter/i;
+const PAA_LAGER_RE = /på\s*lager/i;
+
 function loadConfig() {
   try {
     if (fs.existsSync(CONFIG_FILE)) return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
@@ -206,7 +212,16 @@ async function run() {
   const dateLabel = await page.locator('.date').first().textContent().catch(() => '');
   console.log(`Henter opgaver for: ${dateLabel.trim()}\n`);
 
-  // --- Udtræk alle hjulskift-appointments ---
+  // --- Diagnostik: list ansatte i API-svaret (til fejlsøgning af manglende nye medarbejdere) ---
+  console.log('Ansatte i planner-svar:');
+  for (const employee of capture.response) {
+    const navn = employee.EmployeeName || employee.ResourceName || employee.Name || employee.FullName
+      || `ukendt felt-navn (keys: ${Object.keys(employee).join(', ')})`;
+    console.log(`  - ${navn} (${(employee.PlannerCalendarAppointments || []).length} opgaver)`);
+  }
+  console.log('');
+
+  // --- Udtræk alle hjulskift- og ny-dæk-monterings-appointments ---
   const hjulTasks = [];
   const seen = new Set();
 
@@ -218,20 +233,30 @@ async function run() {
       const tekst = [appt.Title, appt.Comments, appt.PrivateComments]
         .filter(Boolean).join(' ').toLowerCase();
 
-      if (!KEYWORDS.some(k => tekst.includes(k))) continue;
+      const erMonteringAfNyeDaek = MONTERING_RE.test(tekst) && DAEK_SIZE_RE.test(tekst);
+
+      if (erMonteringAfNyeDaek) {
+        // Kun på listen hvis det udtrykkeligt er noteret "på lager"
+        if (!PAA_LAGER_RE.test(tekst)) continue;
+      } else if (!KEYWORDS.some(k => tekst.includes(k))) {
+        continue;
+      }
 
       seen.add(appt.CaseId);
+      const tireSizeMatch = tekst.match(DAEK_SIZE_RE);
       hjulTasks.push({
         caseId:       appt.CaseId,
         caseNo:       appt.CaseNo,
         customerName: appt.CustomerName || '',
         carReg:       appt.CarRegNo || '',
         carId:        appt.CarId,
+        type:         erMonteringAfNyeDaek ? 'nyeDaek' : 'hjulskift',
+        tireSize:     tireSizeMatch ? tireSizeMatch[0].toUpperCase() : null,
       });
     }
   }
 
-  console.log(`${hjulTasks.length} hjulskift-opgaver fundet\n`);
+  console.log(`${hjulTasks.length} opgaver fundet (hjulskift + nye dæk på lager)\n`);
 
   if (hjulTasks.length === 0) {
     console.log('Ingen hjulskift-opgaver — lukker.\n');
@@ -239,11 +264,19 @@ async function run() {
     return;
   }
 
-  // --- Hent dækplacering via Worksheet.aspx for hver sag ---
+  // --- Hent dækplacering via Worksheet.aspx for hver hjulskift-sag ---
+  // (nye dæk-monteringer har ingen reol-placering og springes over)
   const results = [];
+  const nyeDaekResults = [];
   const WORKSHEET_BASE = 'https://hsp.ftzplus.dk/MemberPages/Case/Worksheet.aspx?CaseId=';
 
   for (const task of hjulTasks) {
+    if (task.type === 'nyeDaek') {
+      console.log(`  ✓ ${task.customerName} [${task.carReg}] → Montering af nye dæk (på lager): ${task.tireSize ?? '?'}`);
+      nyeDaekResults.push({ customerName: task.customerName, carReg: task.carReg, tireSize: task.tireSize });
+      continue;
+    }
+
     await page.goto(WORKSHEET_BASE + task.caseId, { waitUntil: 'domcontentloaded', timeout: 20000 });
 
     // Vent på tire-ikonet (max 6 sek)
@@ -265,12 +298,16 @@ async function run() {
   // Gå tilbage til planner
   await page.goto(PLANNER_URL, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
 
+  const sortBy = config?.sortBy === 'hylde' ? 'hylde' : 'reol';
+  const sortedResults = sortResults(results, sortBy);
+
   console.log(`\n${'='.repeat(50)}`);
-  console.log(`Resultat: ${results.length} af ${hjulTasks.length} har registreret placering`);
+  console.log(`Resultat: ${results.length} af ${hjulTasks.length - nyeDaekResults.length} hjulskift har registreret placering`);
+  console.log(`${nyeDaekResults.length} montering(er) af nye dæk på lager`);
   console.log(`${'='.repeat(50)}\n`);
 
-  if (results.length > 0) {
-    const html = buildHTML(results, dateLabel.trim());
+  if (sortedResults.length > 0 || nyeDaekResults.length > 0) {
+    const html = buildHTML(sortedResults, nyeDaekResults, dateLabel.trim());
     const tmpFile = path.join(os.tmpdir(), `hjulskift_${Date.now()}.html`);
     fs.writeFileSync(tmpFile, html, 'utf8');
     require('child_process').exec(`start "" "${tmpFile}"`);
@@ -283,7 +320,32 @@ async function run() {
   process.exit(0);
 }
 
-function buildHTML(results, dateLabel) {
+// Parser "REOL C, hylde 8, plads 8" til sammenlignelige felter
+function parseLocation(loc) {
+  if (!loc) return { reol: '', hylde: Infinity };
+  const reolMatch  = loc.match(/reol\s*([^,]+)/i);
+  const hyldeMatch = loc.match(/hylde\s*(\d+)/i);
+  return {
+    reol:  reolMatch ? reolMatch[1].trim() : '',
+    hylde: hyldeMatch ? parseInt(hyldeMatch[1], 10) : Infinity,
+  };
+}
+
+// sortBy: 'reol' (reol først, så hylde) eller 'hylde' (hylde først, så reol)
+function sortResults(results, sortBy) {
+  return [...results].sort((a, b) => {
+    const pa = parseLocation(a.tireLocation);
+    const pb = parseLocation(b.tireLocation);
+    if (sortBy === 'hylde') {
+      if (pa.hylde !== pb.hylde) return pa.hylde - pb.hylde;
+      return pa.reol.localeCompare(pb.reol, 'da');
+    }
+    if (pa.reol !== pb.reol) return pa.reol.localeCompare(pb.reol, 'da');
+    return pa.hylde - pb.hylde;
+  });
+}
+
+function buildHTML(results, nyeDaekResults, dateLabel) {
   const dateTitle = dateLabel ? dateLabel.toUpperCase() : 'NÆSTE DAG';
   const rows = results.map((r, i) => `
     <tr>
@@ -292,6 +354,25 @@ function buildHTML(results, dateLabel) {
       <td class="reg">${esc(r.carReg)}</td>
       <td class="location">${esc(r.tireLocation)}</td>
     </tr>`).join('');
+
+  const nyeDaekRows = nyeDaekResults.map((r, i) => `
+    <tr>
+      <td class="num">${i + 1}</td>
+      <td class="name">${esc(r.customerName)}</td>
+      <td class="reg">${esc(r.carReg)}</td>
+      <td class="location">${esc(r.tireSize || 'Ukendt dim.')}</td>
+    </tr>`).join('');
+
+  const nyeDaekSection = nyeDaekResults.length > 0 ? `
+<h2>Montering af nye dæk (på lager)</h2>
+<table>
+  <thead>
+    <tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Dækstørrelse</th></tr>
+  </thead>
+  <tbody>
+    ${nyeDaekRows}
+  </tbody>
+</table>` : '';
 
   return `<!DOCTYPE html>
 <html lang="da">
@@ -302,6 +383,7 @@ function buildHTML(results, dateLabel) {
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Arial, Helvetica, sans-serif; padding: 24px 28px; color: #111; }
   h1 { font-size: 22px; font-weight: bold; margin-bottom: 4px; }
+  h2 { font-size: 16px; font-weight: bold; margin: 28px 0 10px; }
   .dato { font-size: 14px; color: #555; margin-bottom: 18px; }
   .print-btn {
     display: inline-block; margin-bottom: 18px;
@@ -341,6 +423,7 @@ function buildHTML(results, dateLabel) {
     ${results.length > 0 ? rows : '<tr><td colspan="4" style="text-align:center;padding:30px;color:#999;font-style:italic">Ingen hjulskift-opgaver fundet</td></tr>'}
   </tbody>
 </table>
+${nyeDaekSection}
 </body>
 </html>`;
 }
