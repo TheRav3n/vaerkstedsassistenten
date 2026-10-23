@@ -45,19 +45,13 @@ if not exist "%~dp0node_modules\.bin\playwright" (
 
 
 :: ================================================
-::  Vaelg dag og kør
+::  Start dashboard
 :: ================================================
 echo ================================================
-echo   Værkstedsassistenten
+echo   Værkstedsassistenten starter...
+echo   Dashboard åbner i din browser om lidt.
 echo ================================================
 echo.
 
-powershell -ExecutionPolicy Bypass -File "%~dp0vaelg_dag.ps1"
-
-if %errorlevel% == 0 (
-    node vaerkstedsassistenten.js --dag=idag
-) else (
-    node vaerkstedsassistenten.js --dag=naeste
-)
-
+node server.js
 pause

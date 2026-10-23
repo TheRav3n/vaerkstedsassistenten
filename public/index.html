@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<title>Værkstedsassistenten</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #f4f5f7; color: #111; padding: 28px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  h1 { font-size: 24px; }
+  .dato { font-size: 14px; color: #666; margin-top: 2px; }
+  .knapper { display: flex; gap: 8px; }
+  button { padding: 10px 18px; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: #1a1a1a; color: #fff; }
+  .btn-primary:hover { background: #333; }
+  .btn-primary.active { background: #0a7d32; }
+  .btn-secondary { background: #e4e4e4; color: #222; }
+  .btn-secondary:hover { background: #d4d4d4; }
+  .status { font-size: 13px; color: #888; margin-bottom: 16px; }
+  .card { background: #fff; border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .card h2 { font-size: 16px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: #1a1a1a; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; padding: 10px 12px; text-align: left; }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+  tbody tr:nth-child(even) td { background: #fafafa; }
+  .reg { font-family: monospace; color: #555; }
+  .placering { font-weight: bold; }
+  .tom { text-align: center; padding: 24px; color: #999; font-style: italic; }
+  .placeholder { color: #999; font-style: italic; padding: 4px 0; }
+  @media print {
+    .knapper button:not(.btn-print) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Værkstedsassistenten</h1>
+    <div class="dato" id="dato">—</div>
+  </div>
+  <div class="knapper">
+    <button class="btn-primary active" id="btn-idag">Dagens liste</button>
+    <button class="btn-primary" id="btn-naeste">Næste dag</button>
+    <button class="btn-secondary btn-print" onclick="window.print()">Print</button>
+  </div>
+</header>
+
+<div class="status" id="status">Henter data...</div>
+
+<div class="card">
+  <h2>Hjulskift</h2>
+  <table>
+    <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Hjulplacering</th></tr></thead>
+    <tbody id="hjulskift-body"><tr><td colspan="4" class="tom">Henter...</td></tr></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Montering af nye dæk (på lager)</h2>
+  <table>
+    <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Dækstørrelse</th></tr></thead>
+    <tbody id="nyedaek-body"><tr><td colspan="4" class="tom">Henter...</td></tr></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Reservedele</h2>
+  <p class="placeholder">Bestilling af reservedele er under udvikling — her vil du kunne godkende og bestille dele pr. bil.</p>
+</div>
+
+<script>
+let dag = 'idag';
+
+function esc(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function hentData() {
+  document.getElementById('status').textContent = 'Henter data fra FTZ+...';
+  document.getElementById('btn-idag').classList.toggle('active', dag === 'idag');
+  document.getElementById('btn-naeste').classList.toggle('active', dag === 'naeste');
+
+  try {
+    const res = await fetch(`/api/liste?dag=${dag}`);
+    const data = await res.json();
+
+    if (!data.ok) {
+      document.getElementById('status').textContent = 'Fejl: ' + (data.error || 'ukendt fejl');
+      return;
+    }
+
+    document.getElementById('dato').textContent = data.dateLabel || '';
+    document.getElementById('status').textContent =
+      `${data.hjulskift.length} hjulskift med placering, ${data.nyeDaek.length} nye dæk-monteringer`;
+
+    const hjulBody = document.getElementById('hjulskift-body');
+    hjulBody.innerHTML = data.hjulskift.length
+      ? data.hjulskift.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${esc(r.customerName)}</td>
+          <td class="reg">${esc(r.carReg)}</td>
+          <td class="placering">${esc(r.tireLocation)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="4" class="tom">Ingen hjulskift-opgaver fundet</td></tr>';
+
+    const nyeBody = document.getElementById('nyedaek-body');
+    nyeBody.innerHTML = data.nyeDaek.length
+      ? data.nyeDaek.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${esc(r.customerName)}</td>
+          <td class="reg">${esc(r.carReg)}</td>
+          <td class="placering">${esc(r.tireSize || 'Ukendt dim.')}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="4" class="tom">Ingen nye dæk-monteringer fundet</td></tr>';
+
+  } catch (err) {
+    document.getElementById('status').textContent = 'Kunne ikke hente data: ' + err.message;
+  }
+}
+
+document.getElementById('btn-idag').addEventListener('click', () => { dag = 'idag'; hentData(); });
+document.getElementById('btn-naeste').addEventListener('click', () => { dag = 'naeste'; hentData(); });
+
+hentData();
+</script>
+</body>
+</html>

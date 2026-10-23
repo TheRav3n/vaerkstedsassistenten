@@ -2,8 +2,8 @@
   "name": "vaerkstedsassistenten",
   "version": "1.0.0",
   "description": "",
-  "main": "vaerkstedsassistenten.js",
-  "bin": "vaerkstedsassistenten.js",
+  "main": "server.js",
+  "bin": "server.js",
   "scripts": {
     "build": "npx @yao-pkg/pkg . --targets node20-win-x64 --output \"Værkstedsassistenten.exe\""
   },
@@ -12,6 +12,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "express": "^4.22.3",
     "playwright": "^1.59.1"
   },
   "devDependencies": {
@@ -24,6 +25,7 @@
       "node_modules/playwright-core/browsers.json",
       "node_modules/playwright-core/lib/**",
       "node_modules/playwright/lib/**",
+      "public/**",
       "config.json"
     ],
     "properties": {
