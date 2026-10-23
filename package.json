@@ -1,0 +1,36 @@
+{
+  "name": "hjulskift",
+  "version": "1.0.0",
+  "description": "",
+  "main": "hjulskift.js",
+  "bin": "hjulskift.js",
+  "scripts": {
+    "build": "npx @yao-pkg/pkg . --targets node20-win-x64 --output \"Hjulskift.exe\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright": "^1.59.1"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.14.2",
+    "pkg": "^5.8.1",
+    "rcedit": "^5.0.2"
+  },
+  "pkg": {
+    "assets": [
+      "node_modules/playwright-core/browsers.json",
+      "node_modules/playwright-core/lib/**",
+      "node_modules/playwright/lib/**",
+      "config.json"
+    ],
+    "properties": {
+      "CompanyName": "Tim Ravn",
+      "FileDescription": "Hjulskift-liste",
+      "ProductName": "Hjulskift",
+      "ProductVersion": "1.0.0"
+    }
+  }
+}
