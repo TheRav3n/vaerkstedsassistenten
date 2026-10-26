@@ -33,6 +33,36 @@ app.get('/api/liste', async (req, res) => {
   }
 });
 
+app.get('/api/fremskridt', (req, res) => {
+  res.json(scraper.getProgress());
+});
+
+app.get('/api/reservedele', async (req, res) => {
+  const dag = req.query.dag === 'naeste' ? 'naeste' : 'idag';
+  try {
+    const data = await scraper.hentReservedele(CONFIG_FILE, dag);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Debug-endpoint: viser hvilke sager der vil blive tjekket for reservedele (og hvilke der
+// springes over), uden at åbne shoppen for nogen af dem
+app.get('/api/reservedele/oversigt', async (req, res) => {
+  const dag = req.query.dag === 'naeste' ? 'naeste' : 'idag';
+  try {
+    const data = await scraper.hentReservedeleOversigt(CONFIG_FILE, dag);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/reservedele/fremskridt', (req, res) => {
+  res.json(scraper.getReservedeleProgress());
+});
+
 // Debug-endpoint: hent rå sagsdata for et CaseId (bruges til at designe reservedele-anbefalinger)
 app.get('/api/sag/:caseId', async (req, res) => {
   try {
@@ -43,14 +73,112 @@ app.get('/api/sag/:caseId', async (req, res) => {
   }
 });
 
+// Debug-endpoint: hent FTZ-shoppens side for en nummerplade (bruges til at designe reservedele-anbefalinger)
+app.get('/api/shop/:plate', async (req, res) => {
+  try {
+    const { vin, carModelTypeId, vehicleClass } = req.query;
+    const extra = {};
+    if (vin) extra.vin = vin;
+    if (carModelTypeId) extra.carModelTypeId = carModelTypeId;
+    if (vehicleClass) extra.vehicleClass = vehicleClass;
+    const data = await scraper.hentShopSide(CONFIG_FILE, req.params.plate, extra);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Debug-endpoint: åbner "Reservedelskatalog" på arbejdskortet for et CaseId (ægte SSO-flow ind i shoppen)
+app.get('/api/sag/:caseId/reservedele', async (req, res) => {
+  try {
+    const data = await scraper.hentReservedelskatalog(CONFIG_FILE, req.params.caseId);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Debug-endpoint: åbner reservedelskatalog og klikker sig ned igennem en eller flere varegrupper,
+// fx /api/sag/41027737/reservedele/kat/Filtre/Oliefilter for at komme ned til selve varelisten
+app.get('/api/sag/:caseId/reservedele/kat/*', async (req, res) => {
+  try {
+    const kategoriPath = req.params[0];
+    const data = await scraper.hentShopKategori(CONFIG_FILE, req.params.caseId, kategoriPath);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Debug: fanger alle JSON-netværkskald mens produktlisten loader (uden klik på "Varianter")
+app.get('/api/sag/:caseId/produktkald', async (req, res) => {
+  try {
+    const data = await scraper.hentProduktKald(CONFIG_FILE, req.params.caseId);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Debug-endpoint: henter mærke/pris/bilspecifikt-match for ALLE filterprodukter på en sag i ét
+// hug (via de BFF-kald shoppen selv laver), uden at klikke "Varianter" igennem hvert produkt
+app.get('/api/sag/:caseId/filterdata', async (req, res) => {
+  try {
+    const data = await scraper.hentFilterVariantData(CONFIG_FILE, req.params.caseId);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Debug-endpoint: henter filterliste for en sag og matcher den mod en beskrivelse (?besk=...)
+// for at se hvilke filtre der ville blive anbefalet. Bestiller ikke noget.
+app.get('/api/sag/:caseId/filteranbefaling', async (req, res) => {
+  try {
+    const data = await scraper.hentFilterAnbefaling(CONFIG_FILE, req.params.caseId, req.query.besk || '');
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Debug-endpoint: klikker "Varianter" for et konkret produkt (fx "Oliefilter") på en sags
+// filterliste og dumper rå data, så vi kan designe en rigtig variant/mærke/pris-udtrækning
+app.get('/api/sag/:caseId/variant', async (req, res) => {
+  try {
+    const data = await scraper.hentFilterVarianter(CONFIG_FILE, req.params.caseId, req.query.produkt || '');
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Lukker automations-browseren og hele programmet helt ned (rigtig genstart uden efterladte processer)
+app.post('/api/luk', async (req, res) => {
+  res.json({ ok: true });
+  console.log('\nLukker Værkstedsassistenten ned...');
+  await scraper.closeSession().catch(() => {});
+  process.exit(0);
+});
+
 async function start() {
   console.log('================================================');
   console.log('  Værkstedsassistenten');
   console.log('================================================\n');
 
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`Dashboard klar på http://localhost:${PORT}\n`);
     exec(`start "" "http://localhost:${PORT}"`);
+  });
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.log('Værkstedsassistenten kører allerede — åbner dashboardet i browseren...\n');
+      exec(`start "" "http://localhost:${PORT}"`);
+      process.exit(0);
+    } else {
+      console.error('Kunne ikke starte serveren:', err.message);
+    }
   });
 
   console.log('Forbereder FTZ+ login i baggrunden...\n');

@@ -2,75 +2,275 @@
 <html lang="da">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Værkstedsassistenten</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+  :root {
+    --beton: #EEEAE2;
+    --ink: #1B1917;
+    --petrol: #2F5D62;
+    --staal: #6B6F73;
+    --signal: #F5B700;
+    --roed: #B23A2E;
+    --hvid: #FBFAF7;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, Helvetica, sans-serif; background: #f4f5f7; color: #111; padding: 28px; }
-  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
-  h1 { font-size: 24px; }
-  .dato { font-size: 14px; color: #666; margin-top: 2px; }
-  .knapper { display: flex; gap: 8px; }
-  button { padding: 10px 18px; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; font-family: inherit; }
-  .btn-primary { background: #1a1a1a; color: #fff; }
-  .btn-primary:hover { background: #333; }
-  .btn-primary.active { background: #0a7d32; }
-  .btn-secondary { background: #e4e4e4; color: #222; }
-  .btn-secondary:hover { background: #d4d4d4; }
-  .status { font-size: 13px; color: #888; margin-bottom: 16px; }
-  .card { background: #fff; border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  .card h2 { font-size: 16px; margin-bottom: 14px; }
+  body {
+    font-family: 'IBM Plex Mono', 'Courier New', monospace;
+    background: linear-gradient(180deg, #F3EFE6 0%, #EBE6DB 100%);
+    color: var(--ink);
+    padding: 20px 24px 48px;
+    line-height: 1.5;
+  }
+  h1, h2, button { font-family: 'Oswald', 'Arial Narrow', sans-serif; }
+  button:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+
+  /* SKILT (header) */
+  .skilt {
+    background: var(--petrol);
+    color: var(--hvid);
+    border-radius: 10px;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .titel { display: flex; align-items: center; gap: 14px; }
+  .titel img { width: 46px; height: 46px; display: block; }
+  .titel h1 {
+    font-size: 22px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .dato {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #C9C5BC;
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .handling { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .omskifter { display: flex; gap: 6px; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 6px; }
+  .omskifter button {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    background: transparent;
+    color: #C9C5BC;
+    transition: background .15s ease, color .15s ease;
+  }
+  .omskifter button.aktiv {
+    background: var(--signal);
+    color: var(--ink);
+  }
+
+  .print-knap {
+    font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+    padding: 9px 16px; border: 2px solid var(--hvid); border-radius: 6px;
+    background: none; color: var(--hvid); cursor: pointer;
+  }
+  .print-knap:hover { background: var(--hvid); color: var(--ink); }
+
+  .status {
+    font-size: 12px;
+    color: var(--staal);
+    margin-bottom: 18px;
+    padding-left: 2px;
+  }
+
+  /* LAYOUT */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  /* KORT */
+  .kort {
+    background: var(--hvid);
+    border: 1px solid #E2DED5;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(27,25,23,0.06);
+  }
+  .kort h2 {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 11px 16px;
+  }
+  .kort.hjul h2 { background: var(--signal); color: var(--ink); }
+  .kort.nye h2 { background: var(--staal); color: var(--hvid); }
+  .kort.reservedele h2 { background: var(--roed); color: var(--hvid); }
+
   table { width: 100%; border-collapse: collapse; }
-  thead th { background: #1a1a1a; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; padding: 10px 12px; text-align: left; }
-  tbody td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
-  tbody tr:nth-child(even) td { background: #fafafa; }
-  .reg { font-family: monospace; color: #555; }
-  .placering { font-weight: bold; }
-  .tom { text-align: center; padding: 24px; color: #999; font-style: italic; }
-  .placeholder { color: #999; font-style: italic; padding: 4px 0; }
+  thead th {
+    background: #F1EEE8;
+    color: var(--staal);
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.3px;
+    padding: 9px 14px;
+    text-align: left;
+    border-bottom: 1px solid #E2DED5;
+  }
+  tbody td { padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #EDE9E1; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(even) td { background: #FAF8F3; }
+  .reg { font-family: 'IBM Plex Mono', monospace; color: var(--staal); }
+  .placering { font-weight: 600; }
+  .tom { text-align: center; padding: 26px; color: var(--staal); font-size: 13px; }
+  .krydskol { display: none; }
+  .krydsfelt { display: inline-block; width: 16px; height: 16px; border: 1.5px solid var(--ink); border-radius: 2px; }
+
+  .print-overskrift { display: none; }
+
+  /* RESERVEDELE */
+  .reservedele { margin-top: 20px; }
+  .reservedele .indhold { padding: 16px; }
+  .handling-label {
+    font-family: 'Oswald', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #C9C5BC;
+  }
+  .res-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .res-toolbar .handling-label { color: var(--staal); }
+  .omskifter.mork { background: #F1EEE8; }
+  .omskifter.mork button { color: var(--staal); }
+  .omskifter.mork button.aktiv { background: var(--roed); color: var(--hvid); }
+
+  .res-sag {
+    border: 1px solid #E2DED5;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .res-sag-top { font-size: 13px; margin-bottom: 4px; }
+  .res-sag-besk { font-size: 12px; color: var(--staal); margin-bottom: 6px; }
+  .res-sag-ingen { font-size: 12px; color: var(--staal); font-style: italic; }
+  .res-sag-fejl { font-size: 12px; color: var(--roed); font-family: 'IBM Plex Mono', monospace; }
+
+  .res-sag.har-anbefaling { border-color: var(--roed); }
+  .res-sag-filtre { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+  .filter-valg { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .filter-valg input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--roed); }
+  .filter-valg .navn { font-weight: 600; }
+  .btn-bestil {
+    margin-top: 10px;
+    background: var(--roed);
+    color: var(--hvid);
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+  }
+  .btn-bestil:hover { background: #8f2e24; }
+
   @media print {
-    .knapper button:not(.btn-print) { display: none; }
+    body { background: #fff; padding: 4px; }
+    .skilt, .status { display: none; }
+    .reservedele { display: none; }
+    .tom-sektion { display: none; }
+    .grid { gap: 10px; }
+    .kort { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+    .kort h2 { padding: 6px 10px; font-size: 13px; }
+    thead th { padding: 5px 8px; font-size: 10px; }
+    tbody td { padding: 5px 8px; font-size: 12px; }
+    .krydskol { display: table-cell; text-align: center; width: 34px; }
+    .krydsfelt { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--ink); border-radius: 2px; }
+    .print-overskrift {
+      display: block;
+      font-family: 'Oswald', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>Værkstedsassistenten</h1>
-    <div class="dato" id="dato">—</div>
+<div class="skilt">
+  <div class="titel">
+    <img src="logo.svg" alt="Værkstedsassistenten">
+    <div>
+      <h1>Værkstedsassistenten</h1>
+      <div class="dato" id="dato">—</div>
+    </div>
   </div>
-  <div class="knapper">
-    <button class="btn-primary active" id="btn-idag">Dagens liste</button>
-    <button class="btn-primary" id="btn-naeste">Næste dag</button>
-    <button class="btn-secondary btn-print" onclick="window.print()">Print</button>
+  <div class="handling">
+    <span class="handling-label">Dækliste</span>
+    <div class="omskifter">
+      <button id="btn-idag">I dag</button>
+      <button class="aktiv" id="btn-naeste">Næste dag</button>
+    </div>
+    <button class="print-knap" onclick="window.print()">Print</button>
+    <button class="print-knap" id="btn-luk">Luk program</button>
   </div>
-</header>
-
-<div class="status" id="status">Henter data...</div>
-
-<div class="card">
-  <h2>Hjulskift</h2>
-  <table>
-    <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Hjulplacering</th></tr></thead>
-    <tbody id="hjulskift-body"><tr><td colspan="4" class="tom">Henter...</td></tr></tbody>
-  </table>
 </div>
 
-<div class="card">
-  <h2>Montering af nye dæk (på lager)</h2>
-  <table>
-    <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Dækstørrelse</th></tr></thead>
-    <tbody id="nyedaek-body"><tr><td colspan="4" class="tom">Henter...</td></tr></tbody>
-  </table>
+<div class="status" id="status">Tryk "I dag" eller "Næste dag" for at hente listen</div>
+
+<div class="print-overskrift" id="print-dato"></div>
+
+<div class="grid">
+  <div class="kort hjul">
+    <h2>Hjulskift</h2>
+    <table>
+      <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Hjulplacering</th><th class="krydskol"></th></tr></thead>
+      <tbody id="hjulskift-body"><tr><td colspan="5" class="tom">Henter...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="kort nye">
+    <h2>Montering af nye dæk</h2>
+    <table>
+      <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Dækstørrelse</th><th class="krydskol"></th></tr></thead>
+      <tbody id="nyedaek-body"><tr><td colspan="5" class="tom">Henter...</td></tr></tbody>
+    </table>
+  </div>
 </div>
 
-<div class="card">
+<div class="kort reservedele">
   <h2>Reservedele</h2>
-  <p class="placeholder">Bestilling af reservedele er under udvikling — her vil du kunne godkende og bestille dele pr. bil.</p>
+  <div class="indhold">
+    <div class="res-toolbar">
+      <span class="handling-label">Reservedele</span>
+      <div class="omskifter mork">
+        <button id="res-btn-idag">I dag</button>
+        <button class="aktiv" id="res-btn-naeste">Næste dag</button>
+      </div>
+    </div>
+    <div class="status" id="reservedele-status">Tryk "I dag" eller "Næste dag" for at hente reservedele</div>
+    <div id="reservedele-liste"></div>
+  </div>
 </div>
 
 <script>
-let dag = 'idag';
+let dag = 'naeste';
 
 function esc(str) {
   return String(str || '')
@@ -80,12 +280,22 @@ function esc(str) {
 
 async function hentData() {
   document.getElementById('status').textContent = 'Henter data fra FTZ+...';
-  document.getElementById('btn-idag').classList.toggle('active', dag === 'idag');
-  document.getElementById('btn-naeste').classList.toggle('active', dag === 'naeste');
+  document.getElementById('btn-idag').classList.toggle('aktiv', dag === 'idag');
+  document.getElementById('btn-naeste').classList.toggle('aktiv', dag === 'naeste');
+
+  const fremskridtInterval = setInterval(async () => {
+    try {
+      const p = await (await fetch('/api/fremskridt')).json();
+      if (p.active && p.total > 0) {
+        document.getElementById('status').textContent = `Finder hjulplacering... (${p.current} af ${p.total})`;
+      }
+    } catch {}
+  }, 500);
 
   try {
     const res = await fetch(`/api/liste?dag=${dag}`);
     const data = await res.json();
+    clearInterval(fremskridtInterval);
 
     if (!data.ok) {
       document.getElementById('status').textContent = 'Fejl: ' + (data.error || 'ukendt fejl');
@@ -94,7 +304,9 @@ async function hentData() {
 
     document.getElementById('dato').textContent = data.dateLabel || '';
     document.getElementById('status').textContent =
-      `${data.hjulskift.length} hjulskift med placering, ${data.nyeDaek.length} nye dæk-monteringer`;
+      `Færdig! ${data.hjulskift.length} hjulskift med placering, ${data.nyeDaek.length} nye dæk-monteringer`;
+
+    document.getElementById('print-dato').textContent = data.dateLabel || '';
 
     const hjulBody = document.getElementById('hjulskift-body');
     hjulBody.innerHTML = data.hjulskift.length
@@ -104,8 +316,10 @@ async function hentData() {
           <td>${esc(r.customerName)}</td>
           <td class="reg">${esc(r.carReg)}</td>
           <td class="placering">${esc(r.tireLocation)}</td>
+          <td class="krydskol"><span class="krydsfelt"></span></td>
         </tr>`).join('')
-      : '<tr><td colspan="4" class="tom">Ingen hjulskift-opgaver fundet</td></tr>';
+      : '<tr><td colspan="5" class="tom">Ingen hjulskift-opgaver fundet</td></tr>';
+    document.querySelector('.kort.hjul').classList.toggle('tom-sektion', data.hjulskift.length === 0);
 
     const nyeBody = document.getElementById('nyedaek-body');
     nyeBody.innerHTML = data.nyeDaek.length
@@ -115,10 +329,13 @@ async function hentData() {
           <td>${esc(r.customerName)}</td>
           <td class="reg">${esc(r.carReg)}</td>
           <td class="placering">${esc(r.tireSize || 'Ukendt dim.')}</td>
+          <td class="krydskol"><span class="krydsfelt"></span></td>
         </tr>`).join('')
-      : '<tr><td colspan="4" class="tom">Ingen nye dæk-monteringer fundet</td></tr>';
+      : '<tr><td colspan="5" class="tom">Ingen nye dæk-monteringer fundet</td></tr>';
+    document.querySelector('.kort.nye').classList.toggle('tom-sektion', data.nyeDaek.length === 0);
 
   } catch (err) {
+    clearInterval(fremskridtInterval);
     document.getElementById('status').textContent = 'Kunne ikke hente data: ' + err.message;
   }
 }
@@ -126,7 +343,89 @@ async function hentData() {
 document.getElementById('btn-idag').addEventListener('click', () => { dag = 'idag'; hentData(); });
 document.getElementById('btn-naeste').addEventListener('click', () => { dag = 'naeste'; hentData(); });
 
-hentData();
+let reservedeleDag = 'naeste';
+
+function renderFilterAnbefaling(caseId, filter) {
+  if (!filter) return '<div class="res-sag-ingen">Ingen data</div>';
+  if (!filter.ok) return `<div class="res-sag-fejl">Fejl: ${esc(filter.error || 'ukendt fejl')}</div>`;
+  if (!filter.anbefalet || !filter.anbefalet.length) return '<div class="res-sag-ingen">Ingen filtre relevante for denne sag</div>';
+
+  const checkbokse = filter.anbefalet.map((f, i) => `
+    <label class="filter-valg">
+      <input type="checkbox" class="filter-check" data-sag="${caseId}" value="${esc(f)}" checked>
+      <span class="navn">${esc(f)}</span>
+    </label>`).join('');
+
+  return `
+    <div class="res-sag-filtre">${checkbokse}</div>
+    <button class="btn-bestil" onclick="bestilDele(${caseId})">Bestil (test)</button>`;
+}
+
+// Test/dry-run: viser hvad der ville blive bestilt, uden at sende noget til shoppen
+function bestilDele(caseId) {
+  const valgte = [...document.querySelectorAll(`.filter-check[data-sag="${caseId}"]:checked`)].map(c => c.value);
+  if (!valgte.length) {
+    alert('Ingen filtre valgt for denne sag.');
+    return;
+  }
+  alert(`TEST — ville bestille til sag ${caseId}:\n\n` + valgte.join('\n') + '\n\n(Ingen reel bestilling er sendt)');
+}
+
+async function hentReservedeleData() {
+  const status = document.getElementById('reservedele-status');
+  status.textContent = 'Henter reservedele fra FTZ+ (kan tage lidt tid pr. sag)...';
+  document.getElementById('res-btn-idag').classList.toggle('aktiv', reservedeleDag === 'idag');
+  document.getElementById('res-btn-naeste').classList.toggle('aktiv', reservedeleDag === 'naeste');
+  document.getElementById('reservedele-liste').innerHTML = '';
+
+  const fremskridtInterval = setInterval(async () => {
+    try {
+      const p = await (await fetch('/api/reservedele/fremskridt')).json();
+      if (p.active && p.total > 0) {
+        status.textContent = `Henter reservedele... (${p.current} af ${p.total} sager)`;
+      }
+    } catch {}
+  }, 500);
+
+  try {
+    const res = await fetch(`/api/reservedele?dag=${reservedeleDag}`);
+    const data = await res.json();
+    clearInterval(fremskridtInterval);
+
+    if (!data.ok) {
+      status.textContent = 'Fejl: ' + (data.error || 'ukendt fejl');
+      return;
+    }
+
+    status.textContent = `Færdig! ${data.sager.length} sager fundet`;
+
+    const harAnbefaling = s => s.filter?.ok && s.filter.anbefalet && s.filter.anbefalet.length;
+    const sorteret = [...data.sager].sort((a, b) => (harAnbefaling(b) ? 1 : 0) - (harAnbefaling(a) ? 1 : 0));
+
+    document.getElementById('reservedele-liste').innerHTML = sorteret.length
+      ? sorteret.map(s => `
+        <div class="res-sag ${harAnbefaling(s) ? 'har-anbefaling' : ''}">
+          <div class="res-sag-top"><strong>${esc(s.customerName)}</strong> — ${esc(s.carReg)} (sag ${s.caseId})</div>
+          <div class="res-sag-besk">${esc(s.beskrivelse)}</div>
+          ${renderFilterAnbefaling(s.caseId, s.filter)}
+        </div>`).join('')
+      : '<p class="tom">Ingen sager med sagsnummer fundet denne dag</p>';
+
+  } catch (err) {
+    clearInterval(fremskridtInterval);
+    status.textContent = 'Kunne ikke hente reservedele: ' + err.message;
+  }
+}
+
+document.getElementById('res-btn-idag').addEventListener('click', () => { reservedeleDag = 'idag'; hentReservedeleData(); });
+document.getElementById('res-btn-naeste').addEventListener('click', () => { reservedeleDag = 'naeste'; hentReservedeleData(); });
+
+document.getElementById('btn-luk').addEventListener('click', async () => {
+  if (!confirm('Luk Værkstedsassistenten helt ned? Browser og server lukkes.')) return;
+  document.getElementById('status').textContent = 'Lukker programmet ned...';
+  try { await fetch('/api/luk', { method: 'POST' }); } catch {}
+  document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;font-size:18px;">Værkstedsassistenten er lukket. Du kan lukke denne fane.</div>';
+});
 </script>
 </body>
 </html>

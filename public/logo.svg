@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect x="8" y="8" width="84" height="84" rx="16" fill="#F5B700"/>
+  <text x="50" y="67" text-anchor="middle"
+        font-family="'Arial Narrow', 'Helvetica Neue', Arial, sans-serif"
+        font-weight="800" font-size="46" fill="#1B1917">VA</text>
+</svg>

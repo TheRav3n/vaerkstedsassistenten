@@ -1,57 +1,30 @@
 @echo off
-title Værkstedsassistenten
-cd /d "%~dp0"
+if "%~1"=="HIDDEN" goto :MAIN
 
-:: ================================================
-::  Tjek Node.js
-:: ================================================
+:: Relancerer sig selv helt skjult - intet terminalvindue, kun dashboardet
+set "VBS=%TEMP%\vaerksted_start.vbs"
+> "%VBS%" echo Set s = CreateObject("WScript.Shell")
+>> "%VBS%" echo s.Run """" ^& WScript.Arguments(0) ^& """ HIDDEN", 0, False
+cscript //nologo "%VBS%" "%~f0"
+del "%VBS%" >nul 2>&1
+exit /b
+
+:MAIN
+cd /d "%~dp0"
+echo Start: %date% %time% > log.txt
+
 where node >nul 2>&1
 if %errorlevel% neq 0 (
-    echo  Node.js mangler - installerer via winget...
-    winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
-    if %errorlevel% neq 0 (
-        echo.
-        echo  Automatisk installation fejlede.
-        echo  Installer Node.js manuelt fra https://nodejs.org og kør igen.
-        pause
-        exit /b 1
-    )
+    echo Installerer Node.js... >> log.txt
+    winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements >> log.txt 2>&1
     set "PATH=%PATH%;%ProgramFiles%\nodejs;%APPDATA%\npm"
     where node >nul 2>&1
-    if %errorlevel% neq 0 (
-        echo.
-        echo  Node.js installeret - luk og aaben bat-filen igen for at fortsaette.
-        pause
-        exit /b 0
-    )
-    echo  Node.js installeret!
-    echo.
+    if %errorlevel% neq 0 exit /b 1
 )
 
-:: ================================================
-::  Tjek npm pakker
-:: ================================================
 if not exist "%~dp0node_modules\.bin\playwright" (
-    echo  Installerer npm pakker...
-    call npm install --prefix "%~dp0" --silent
-    if %errorlevel% neq 0 (
-        echo  npm install fejlede - tjek internetforbindelsen.
-        pause
-        exit /b 1
-    )
-    echo  Pakker installeret!
-    echo.
+    echo Installerer npm-pakker... >> log.txt
+    call npm install --prefix "%~dp0" --silent >> log.txt 2>&1
 )
 
-
-:: ================================================
-::  Start dashboard
-:: ================================================
-echo ================================================
-echo   Værkstedsassistenten starter...
-echo   Dashboard åbner i din browser om lidt.
-echo ================================================
-echo.
-
-node server.js
-pause
+node server.js >> log.txt 2>&1
