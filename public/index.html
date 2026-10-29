@@ -10,26 +10,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --beton: #EEEAE2;
-    --ink: #1B1917;
-    --petrol: #2F5D62;
+    --beton: #EDE8DE;
+    --ink: #1C1B19;
+    --petrol: #2B5257;
     --staal: #6B6F73;
-    --signal: #F5B700;
-    --roed: #B23A2E;
-    --hvid: #FBFAF7;
+    --signal: #F2B705;
+    --roed: #A33B2A;
+    --hvid: #FFFFFF;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: 'IBM Plex Mono', 'Courier New', monospace;
-    background: linear-gradient(180deg, #F3EFE6 0%, #EBE6DB 100%);
+    background: var(--beton);
     color: var(--ink);
-    padding: 20px 24px 48px;
-    line-height: 1.5;
+    max-width: 1800px;
+    margin: 0 auto;
+    padding: 28px clamp(24px, 4vw, 64px) 64px;
+    line-height: 1.55;
+    font-size: 15px;
   }
-  h1, h2, button { font-family: 'Oswald', 'Arial Narrow', sans-serif; }
+  h1, h2, h3, button { font-family: 'Oswald', 'Arial Narrow', sans-serif; }
   button:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
 
-  /* SKILT (header) */
+  /* SKILT (topbjælke) — rent identitetsbrug: logo, navn, dato og de to side-brede handlinger.
+     Selve "I dag/Næste dag"-valget sidder IKKE her længere, men nede ved hver sektion den
+     faktisk styrer (se .sektion-top), så kontrol og indhold aldrig er langt fra hinanden. */
   .skilt {
     background: var(--petrol);
     color: var(--hvid);
@@ -40,28 +45,38 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 16px;
-    margin-bottom: 22px;
+    margin-bottom: 24px;
   }
   .titel { display: flex; align-items: center; gap: 14px; }
-  .titel img { width: 46px; height: 46px; display: block; }
+  .titel img { width: 42px; height: 42px; display: block; }
   .titel h1 {
-    font-size: 22px;
+    font-size: 23px;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     font-weight: 600;
   }
   .dato {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    color: #C9C5BC;
+    font-size: 13px;
+    color: #BFD4D1;
     margin-top: 2px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
 
-  .handling { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .handling { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .print-knap {
+    font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+    padding: 9px 16px; border: 1.5px solid rgba(255,255,255,0.45); border-radius: 6px;
+    background: none; color: var(--hvid); cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .print-knap:hover { border-color: var(--hvid); background: rgba(255,255,255,0.12); }
 
-  .omskifter { display: flex; gap: 6px; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 6px; }
+  /* I DAG / NÆSTE DAG — ét genbrugt bygge-element for Dækliste og Reservedele. Den arver altid
+     tekstfarven fra sin kontekst (currentColor) i stedet for at få sin egen farve pr. sektion,
+     så de to steder den bruges garanteret ser og opfører sig identisk. */
+  .omskifter { display: flex; border: 1.5px solid currentColor; border-radius: 6px; overflow: hidden; }
   .omskifter button {
     font-size: 12px;
     font-weight: 600;
@@ -69,68 +84,71 @@
     text-transform: uppercase;
     padding: 9px 16px;
     border: none;
-    border-radius: 4px;
     cursor: pointer;
     background: transparent;
-    color: #C9C5BC;
-    transition: background .15s ease, color .15s ease;
+    color: inherit;
+    opacity: .6;
+    transition: background .15s ease, opacity .15s ease, color .15s ease;
   }
-  .omskifter button.aktiv {
-    background: var(--signal);
-    color: var(--ink);
-  }
+  .omskifter button + button { border-left: 1.5px solid currentColor; }
+  .omskifter button.aktiv { background: var(--signal); color: var(--ink); opacity: 1; }
 
-  .print-knap {
-    font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
-    padding: 9px 16px; border: 2px solid var(--hvid); border-radius: 6px;
-    background: none; color: var(--hvid); cursor: pointer;
-  }
-  .print-knap:hover { background: var(--hvid); color: var(--ink); }
+  .status { font-size: 13px; color: var(--staal); margin-bottom: 16px; }
 
-  .status {
-    font-size: 12px;
-    color: var(--staal);
-    margin-bottom: 18px;
-    padding-left: 2px;
+  /* SEKTIONSOVERSKRIFT — fælles mønster for Dækliste og Reservedele: en lille farvet markør,
+     overskriften og sektionens eget dag-valg i samme linje, direkte på sidens baggrund (ingen
+     udfyldt farveblok om hele sektionen). */
+  .sektion-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+    border-bottom: 2.5px solid var(--accent);
   }
+  .sektion-titel { display: flex; align-items: center; gap: 10px; }
+  .tag { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .sektion-top h2 { font-size: 20px; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
+  .daekliste { --accent: var(--petrol); }
+  .daekliste .sektion-top .tag { background: var(--petrol); }
+  .reservedele { --accent: var(--roed); margin-top: 28px; }
+  .reservedele .sektion-top .tag { background: var(--roed); }
 
   /* LAYOUT */
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 
-  /* KORT */
+  /* KORT — hvide databokse med en blød skygge (i stedet for en hård kant) så de føles som noget
+     der ligger oven på bordpladen, ikke bare streger på papiret. Hvilken sektion de hører til
+     vises med en lille farvet markør i titellinjen, ikke en helt udfyldt farvebaggrund. */
   .kort {
     background: var(--hvid);
-    border: 1px solid #E2DED5;
     border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 2px 10px rgba(27,25,23,0.06);
+    box-shadow: 0 1px 2px rgba(28,27,25,0.05), 0 6px 16px rgba(28,27,25,0.07);
   }
-  .kort h2 {
-    font-size: 15px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 11px 16px;
-  }
-  .kort.hjul h2 { background: var(--signal); color: var(--ink); }
-  .kort.nye h2 { background: var(--staal); color: var(--hvid); }
-  .kort.reservedele h2 { background: var(--roed); color: var(--hvid); }
+  .kort-titel { display: flex; align-items: center; gap: 9px; padding: 13px 18px; border-bottom: 1px solid #EDE7DA; }
+  .kort-titel h3 { font-size: 13.5px; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
+  .hjul .tag { background: var(--signal); }
+  .nye .tag { background: var(--staal); }
 
   table { width: 100%; border-collapse: collapse; }
   thead th {
-    background: #F1EEE8;
+    background: rgba(107, 111, 115, 0.08);
     color: var(--staal);
     font-family: 'Oswald', sans-serif;
     font-weight: 600;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.3px;
-    padding: 9px 14px;
+    padding: 10px 16px;
     text-align: left;
     border-bottom: 1px solid #E2DED5;
   }
-  tbody td { padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #EDE9E1; }
+  tbody td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #EDE9E1; }
   tbody tr:last-child td { border-bottom: none; }
   tbody tr:nth-child(even) td { background: #FAF8F3; }
+  tbody tr:hover td { background: #F1EADA; }
   .reg { font-family: 'IBM Plex Mono', monospace; color: var(--staal); }
   .placering { font-weight: 600; }
   .tom { text-align: center; padding: 26px; color: var(--staal); font-size: 13px; }
@@ -139,39 +157,78 @@
 
   .print-overskrift { display: none; }
 
-  /* RESERVEDELE */
-  .reservedele { margin-top: 20px; }
-  .reservedele .indhold { padding: 16px; }
-  .handling-label {
-    font-family: 'Oswald', sans-serif;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: #C9C5BC;
-  }
-  .res-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-  .res-toolbar .handling-label { color: var(--staal); }
-  .omskifter.mork { background: #F1EEE8; }
-  .omskifter.mork button { color: var(--staal); }
-  .omskifter.mork button.aktiv { background: var(--roed); color: var(--hvid); }
+  /* Sagerne vises i et fyldigt grid af kort i stedet for én lang, smal kolonne, så bredden på en
+     stor skærm faktisk bliver brugt til at vise flere sager ved siden af hinanden. */
+  #reservedele-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 18px; }
+  #reservedele-liste .tom { grid-column: 1 / -1; }
 
   .res-sag {
+    background: var(--hvid);
     border: 1px solid #E2DED5;
-    border-radius: 8px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(28,27,25,0.05), 0 6px 16px rgba(28,27,25,0.07);
   }
-  .res-sag-top { font-size: 13px; margin-bottom: 4px; }
-  .res-sag-besk { font-size: 12px; color: var(--staal); margin-bottom: 6px; }
-  .res-sag-ingen { font-size: 12px; color: var(--staal); font-style: italic; }
-  .res-sag-fejl { font-size: 12px; color: var(--roed); font-family: 'IBM Plex Mono', monospace; }
+  .res-sag-top { font-size: 14px; margin-bottom: 4px; }
+  .res-sag-besk { font-size: 12.5px; color: var(--staal); margin-bottom: 8px; }
+  .res-sag-ingen { font-size: 12.5px; color: var(--staal); font-style: italic; }
+  .res-sag-fejl { font-size: 12.5px; color: var(--roed); font-family: 'IBM Plex Mono', monospace; }
 
   .res-sag.har-anbefaling { border-color: var(--roed); }
-  .res-sag-filtre { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-  .filter-valg { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-  .filter-valg input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--roed); }
-  .filter-valg .navn { font-weight: 600; }
+  .res-sag-filtre { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px; margin-top: 4px; }
+  .filter-valg { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .filter-valg .navn { font-weight: 600; color: var(--petrol); }
+  .filter-valg .navn .type { font-weight: 500; color: var(--staal); text-transform: none; }
+  .filter-valg-row { display: flex; align-items: center; gap: 14px; }
+
+  /* Custom dropdown — en native <select> tegner selv sin åbne liste uden for normal DOM, så
+     mouseover på de enkelte <option>'er rammer aldrig siden. Derfor bygger vi listen op som
+     almindeligt markup (så vi kan skifte billede ved hover) og holder en rigtig, skjult <select>
+     som den der reelt leverer værdien til bestilDele(). */
+  .combo { position: relative; min-width: 200px; max-width: 260px; }
+  .combo select { display: none; }
+  .combo-trigger {
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    text-align: left;
+    padding: 8px 30px 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: var(--hvid) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6z" fill="%232F5D62"/></svg>') no-repeat right 12px center;
+    background-size: 10px 6px;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 0 1px 5px rgba(27,25,23,0.12);
+    transition: box-shadow .15s;
+  }
+  .combo-trigger:hover, .combo.aaben .combo-trigger { box-shadow: 0 0 0 2px var(--roed); }
+  .combo-liste {
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    background: var(--hvid);
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(27,25,23,0.2);
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .combo.aaben .combo-liste { display: block; }
+  .combo-opt { padding: 8px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--ink); }
+  .combo-opt:hover { background: var(--beton); }
+  .combo-opt.tom { color: var(--staal); font-style: italic; }
+  .combo-opt.valgt { font-weight: 600; color: var(--roed); }
+
+  .filter-billede {
+    width: 108px;
+    height: 108px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
   .btn-bestil {
     margin-top: 10px;
     background: var(--roed);
@@ -189,13 +246,14 @@
   .btn-bestil:hover { background: #8f2e24; }
 
   @media print {
-    body { background: #fff; padding: 4px; }
-    .skilt, .status { display: none; }
+    body { background: #fff; padding: 4px; max-width: none; }
+    .skilt, .status, .sektion-top { display: none; }
     .reservedele { display: none; }
     .tom-sektion { display: none; }
     .grid { gap: 10px; }
     .kort { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
-    .kort h2 { padding: 6px 10px; font-size: 13px; }
+    .kort-titel { padding: 6px 10px; }
+    .kort-titel h3 { font-size: 12px; }
     thead th { padding: 5px 8px; font-size: 10px; }
     tbody td { padding: 5px 8px; font-size: 12px; }
     .krydskol { display: table-cell; text-align: center; width: 34px; }
@@ -223,51 +281,56 @@
     </div>
   </div>
   <div class="handling">
-    <span class="handling-label">Dækliste</span>
-    <div class="omskifter">
-      <button id="btn-idag">I dag</button>
-      <button class="aktiv" id="btn-naeste">Næste dag</button>
-    </div>
     <button class="print-knap" onclick="window.print()">Print</button>
     <button class="print-knap" id="btn-luk">Luk program</button>
   </div>
 </div>
 
-<div class="status" id="status">Tryk "I dag" eller "Næste dag" for at hente listen</div>
-
-<div class="print-overskrift" id="print-dato"></div>
-
-<div class="grid">
-  <div class="kort hjul">
-    <h2>Hjulskift</h2>
-    <table>
-      <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Hjulplacering</th><th class="krydskol"></th></tr></thead>
-      <tbody id="hjulskift-body"><tr><td colspan="5" class="tom">Henter...</td></tr></tbody>
-    </table>
-  </div>
-  <div class="kort nye">
-    <h2>Montering af nye dæk</h2>
-    <table>
-      <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Dækstørrelse</th><th class="krydskol"></th></tr></thead>
-      <tbody id="nyedaek-body"><tr><td colspan="5" class="tom">Henter...</td></tr></tbody>
-    </table>
-  </div>
-</div>
-
-<div class="kort reservedele">
-  <h2>Reservedele</h2>
-  <div class="indhold">
-    <div class="res-toolbar">
-      <span class="handling-label">Reservedele</span>
-      <div class="omskifter mork">
-        <button id="res-btn-idag">I dag</button>
-        <button class="aktiv" id="res-btn-naeste">Næste dag</button>
-      </div>
+<section class="daekliste">
+  <div class="sektion-top">
+    <div class="sektion-titel">
+      <span class="tag"></span>
+      <h2>Dækliste</h2>
     </div>
-    <div class="status" id="reservedele-status">Tryk "I dag" eller "Næste dag" for at hente reservedele</div>
-    <div id="reservedele-liste"></div>
+    <div class="omskifter">
+      <button id="btn-idag">I dag</button>
+      <button class="aktiv" id="btn-naeste">Næste dag</button>
+    </div>
   </div>
-</div>
+  <div class="status" id="status">Tryk "I dag" eller "Næste dag" for at hente listen</div>
+  <div class="print-overskrift" id="print-dato"></div>
+  <div class="grid">
+    <div class="kort hjul">
+      <div class="kort-titel"><span class="tag"></span><h3>Hjulskift</h3></div>
+      <table>
+        <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Hjulplacering</th><th class="krydskol"></th></tr></thead>
+        <tbody id="hjulskift-body"><tr><td colspan="5" class="tom">Tryk "I dag" eller "Næste dag" for at hente</td></tr></tbody>
+      </table>
+    </div>
+    <div class="kort nye">
+      <div class="kort-titel"><span class="tag"></span><h3>Montering af nye dæk</h3></div>
+      <table>
+        <thead><tr><th>#</th><th>Navn</th><th>Nummerplade</th><th>Dækstørrelse</th><th class="krydskol"></th></tr></thead>
+        <tbody id="nyedaek-body"><tr><td colspan="5" class="tom">Tryk "I dag" eller "Næste dag" for at hente</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="reservedele">
+  <div class="sektion-top">
+    <div class="sektion-titel">
+      <span class="tag"></span>
+      <h2>Reservedele</h2>
+    </div>
+    <div class="omskifter">
+      <button id="res-btn-idag">I dag</button>
+      <button class="aktiv" id="res-btn-naeste">Næste dag</button>
+    </div>
+  </div>
+  <div class="status" id="reservedele-status">Tryk "I dag" eller "Næste dag" for at hente reservedele</div>
+  <div id="reservedele-liste"></div>
+</section>
 
 <script>
 let dag = 'naeste';
@@ -350,20 +413,86 @@ function renderFilterAnbefaling(caseId, filter) {
   if (!filter.ok) return `<div class="res-sag-fejl">Fejl: ${esc(filter.error || 'ukendt fejl')}</div>`;
   if (!filter.anbefalet || !filter.anbefalet.length) return '<div class="res-sag-ingen">Ingen filtre relevante for denne sag</div>';
 
-  const checkbokse = filter.anbefalet.map((f, i) => `
+  const dropdowns = filter.anbefalet.map((f, fi) => {
+    const valgmuligheder = f.valgmuligheder || [];
+    const comboId = `combo-${caseId}-${fi}`;
+    const valg = valgmuligheder.map(v => {
+      const typeDel = v.type ? ` – ${esc(v.type)}` : '';
+      return { itemNo: v.itemNo, billede: v.billede || '', tekst: `${esc(v.maerke)}${typeDel} – ${esc(v.pris || '?')}` };
+    });
+    const nativeOptions = valg.map((v, idx) =>
+      `<option value="${esc(v.itemNo)}" ${idx === 0 ? 'selected' : ''}>${v.tekst}</option>`).join('');
+    const listeOptions = valg.map((v, idx) =>
+      `<div class="combo-opt${idx === 0 ? ' valgt' : ''}" data-value="${esc(v.itemNo)}" data-billede="${esc(v.billede)}" data-tekst="${v.tekst}" onmouseenter="forhaandsvisCombo(this)" onclick="valgCombo(this)">${v.tekst}</div>`).join('');
+    const startBillede = valg[0]?.billede || '';
+    const startTekst = valg[0]?.tekst || '(ingen)';
+
+    return `
     <label class="filter-valg">
-      <input type="checkbox" class="filter-check" data-sag="${caseId}" value="${esc(f)}" checked>
-      <span class="navn">${esc(f)}</span>
-    </label>`).join('');
+      <span class="navn">${esc(f.navn)}</span>
+      <div class="filter-valg-row">
+        <div class="combo" id="${comboId}">
+          <select class="filter-select" data-sag="${caseId}" data-navn="${esc(f.navn)}">
+            <option value="">(ingen)</option>
+            ${nativeOptions}
+          </select>
+          <button type="button" class="combo-trigger" onclick="toggleCombo(this)">${startTekst}</button>
+          <div class="combo-liste" onmouseleave="afsluttForhaandsvisning(this)">
+            <div class="combo-opt tom" data-value="" data-billede="" data-tekst="(ingen)" onmouseenter="forhaandsvisCombo(this)" onclick="valgCombo(this)">(ingen)</div>
+            ${listeOptions}
+          </div>
+        </div>
+        <img class="filter-billede" src="${esc(startBillede)}" alt="" style="visibility:${startBillede ? 'visible' : 'hidden'}">
+      </div>
+    </label>`;
+  }).join('');
 
   return `
-    <div class="res-sag-filtre">${checkbokse}</div>
+    <div class="res-sag-filtre">${dropdowns}</div>
     <button class="btn-bestil" onclick="bestilDele(${caseId})">Bestil (test)</button>`;
+}
+
+// Åbner/lukker én dropdown-liste ad gangen
+function toggleCombo(btn) {
+  const combo = btn.closest('.combo');
+  const varAaben = combo.classList.contains('aaben');
+  document.querySelectorAll('.combo.aaben').forEach(c => c.classList.remove('aaben'));
+  if (!varAaben) combo.classList.add('aaben');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.combo')) document.querySelectorAll('.combo.aaben').forEach(c => c.classList.remove('aaben'));
+});
+
+// Viser billedet for den valgmulighed musen hoverer over, uden at ændre selve valget
+function forhaandsvisCombo(optEl) {
+  const img = optEl.closest('.filter-valg-row').querySelector('.filter-billede');
+  const billede = optEl.dataset.billede || '';
+  img.src = billede;
+  img.style.visibility = billede ? 'visible' : 'hidden';
+}
+
+// Når musen forlader listen uden at klikke, vis igen billedet for det faktisk valgte produkt
+function afsluttForhaandsvisning(listeEl) {
+  const valgtOpt = listeEl.closest('.combo').querySelector('.combo-opt.valgt');
+  if (valgtOpt) forhaandsvisCombo(valgtOpt);
+}
+
+// Vælger en valgmulighed: opdaterer den skjulte <select> (som bestilDele læser fra), trigger-teksten og billedet
+function valgCombo(optEl) {
+  const combo = optEl.closest('.combo');
+  combo.querySelectorAll('.combo-opt').forEach(o => o.classList.remove('valgt'));
+  optEl.classList.add('valgt');
+  combo.querySelector('.combo-trigger').textContent = optEl.dataset.tekst;
+  combo.querySelector('.filter-select').value = optEl.dataset.value;
+  forhaandsvisCombo(optEl);
+  combo.classList.remove('aaben');
 }
 
 // Test/dry-run: viser hvad der ville blive bestilt, uden at sende noget til shoppen
 function bestilDele(caseId) {
-  const valgte = [...document.querySelectorAll(`.filter-check[data-sag="${caseId}"]:checked`)].map(c => c.value);
+  const valgte = [...document.querySelectorAll(`.filter-select[data-sag="${caseId}"]`)]
+    .filter(sel => sel.value)
+    .map(sel => `${sel.dataset.navn}: ${sel.options[sel.selectedIndex].text}`);
   if (!valgte.length) {
     alert('Ingen filtre valgt for denne sag.');
     return;

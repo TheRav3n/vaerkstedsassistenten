@@ -2,6 +2,26 @@
  * Værkstedsassistenten — lokal dashboard-server
  * Start med "Start Værkstedsassistenten.bat". Åbner automatisk dashboardet i browseren.
  */
+const fs   = require('fs');
+const path = require('path');
+
+const APP_DIR = process.pkg ? path.dirname(process.execPath) : __dirname;
+const LOG_FILE = path.join(APP_DIR, 'log.txt');
+
+// Skriv konsol-output til en logfil ved siden af programmet, så fejl kan læses bagefter uden at
+// skulle overvåge terminalen eller kopiere tekst ud manuelt
+const logStream = fs.createWriteStream(LOG_FILE, { flags: 'a' });
+const raaLog   = console.log.bind(console);
+const raaError = console.error.bind(console);
+console.log = (...args) => {
+  raaLog(...args);
+  logStream.write(`[${new Date().toISOString()}] ${args.join(' ')}\n`);
+};
+console.error = (...args) => {
+  raaError(...args);
+  logStream.write(`[${new Date().toISOString()}] FEJL: ${args.join(' ')}\n`);
+};
+
 process.on('uncaughtException', (err) => {
   console.error('\nUventet fejl:', err.message);
   console.error(err.stack);
@@ -11,11 +31,9 @@ process.on('unhandledRejection', (err) => {
 });
 
 const express = require('express');
-const path    = require('path');
 const { exec } = require('child_process');
 const scraper = require('./lib/scraper');
 
-const APP_DIR     = process.pkg ? path.dirname(process.execPath) : __dirname;
 const CONFIG_FILE = path.join(APP_DIR, 'config.json');
 const PORT        = 4287;
 
@@ -114,6 +132,17 @@ app.get('/api/sag/:caseId/reservedele/kat/*', async (req, res) => {
 app.get('/api/sag/:caseId/produktkald', async (req, res) => {
   try {
     const data = await scraper.hentProduktKald(CONFIG_FILE, req.params.caseId);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Debug: undersøger om "Filtre"/"Alle varer (Filtre)"-klikkene kan springes over ved at ramme
+// BFF-produktliste-endpointet direkte (med bil-parametre læst fra shop-URL'en)
+app.get('/api/sag/:caseId/testdirektekald', async (req, res) => {
+  try {
+    const data = await scraper.testDirekteApiKald(CONFIG_FILE, req.params.caseId);
     res.json(data);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
