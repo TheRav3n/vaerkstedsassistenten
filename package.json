@@ -1,11 +1,12 @@
 {
   "name": "vaerkstedsassistenten",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder",
+    "release": "electron-builder --publish always",
     "build:cli-exe": "npx @yao-pkg/pkg . --targets node20-win-x64 --output \"Værkstedsassistenten.exe\""
   },
   "keywords": [],
@@ -13,6 +14,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "express": "^4.22.3",
     "playwright": "^1.59.1"
   },
@@ -35,7 +37,7 @@
       "CompanyName": "Tim Ravn",
       "FileDescription": "Værkstedsassistenten",
       "ProductName": "Værkstedsassistenten",
-      "ProductVersion": "1.0.0"
+      "ProductVersion": "1.1.0"
     }
   },
   "build": {
@@ -49,7 +51,6 @@
       "server.js",
       "lib/**",
       "public/**",
-      "config.example.json",
       "node_modules/**",
       "!node_modules/@yao-pkg/**",
       "!node_modules/pkg/**",
@@ -72,6 +73,12 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
     },
-    "afterPack": "build/afterPack.js"
+    "afterPack": "build/afterPack.js",
+    "publish": {
+      "provider": "github",
+      "owner": "TheRav3n",
+      "repo": "vaerkstedsassistenten",
+      "releaseType": "release"
+    }
   }
 }

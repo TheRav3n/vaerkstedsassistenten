@@ -1,6 +1,7 @@
 /**
  * Værkstedsassistenten — lokal dashboard-server
- * Start med "Start Værkstedsassistenten.bat". Åbner automatisk dashboardet i browseren.
+ * Køres fra Electron-appen (main.js). Kan også køres alene med "node server.js" til udvikling —
+ * åbner i så fald automatisk dashboardet i browseren.
  */
 const fs   = require('fs');
 const path = require('path');
