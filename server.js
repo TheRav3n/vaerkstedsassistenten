@@ -5,7 +5,12 @@
 const fs   = require('fs');
 const path = require('path');
 
-const APP_DIR = process.pkg ? path.dirname(process.execPath) : __dirname;
+// I en pakket Electron-app (main.js sætter VAERKSTED_PACKAGED) ligger config.json og log.txt
+// ved siden af den installerede .exe, ligesom i den pkg-byggede udgave. Under "npm start"
+// (udvikling) peger process.execPath på Electrons egen binary, så der bruges __dirname i stedet.
+const RUNNING_PACKAGED = !!process.pkg ||
+  (!!process.versions.electron && process.env.VAERKSTED_PACKAGED === '1');
+const APP_DIR = RUNNING_PACKAGED ? path.dirname(process.execPath) : __dirname;
 const LOG_FILE = path.join(APP_DIR, 'log.txt');
 
 // Skriv konsol-output til en logfil ved siden af programmet, så fejl kan læses bagefter uden at
@@ -34,8 +39,9 @@ const express = require('express');
 const { exec } = require('child_process');
 const scraper = require('./lib/scraper');
 
-const CONFIG_FILE = path.join(APP_DIR, 'config.json');
-const PORT        = 4287;
+const CONFIG_FILE  = path.join(APP_DIR, 'config.json');
+const PORT         = 4287;
+const IS_ELECTRON  = !!process.versions.electron;
 
 const app = express();
 app.use(express.json());
@@ -182,6 +188,60 @@ app.get('/api/sag/:caseId/variant', async (req, res) => {
   }
 });
 
+function loadConfigForSettings() {
+  try {
+    if (fs.existsSync(CONFIG_FILE)) return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+  } catch {}
+  return {};
+}
+
+// Henter nuværende indstillinger til formularen — adgangskoden sendes ALDRIG til frontend,
+// kun om der er sat en (så formularen kan vise "●●●●●●●●" uden at afsløre den rigtige værdi)
+app.get('/api/indstillinger', (req, res) => {
+  const config = loadConfigForSettings();
+  res.json({
+    userId: config.userId || '',
+    username: config.username || '',
+    harAdgangskode: !!config.password,
+    sortBy: config.sortBy === 'hylde' ? 'hylde' : 'reol',
+  });
+});
+
+// Gemmer indstillinger fra formularen. Adgangskoden opdateres kun hvis brugeren rent faktisk har
+// skrevet en ny (tomt felt betyder "behold den eksisterende", ikke "slet adgangskoden").
+app.post('/api/indstillinger', async (req, res) => {
+  const { userId, username, password, sortBy } = req.body || {};
+  if (!userId || !username) {
+    return res.status(400).json({ ok: false, error: 'Bruger-ID og brugernavn skal udfyldes' });
+  }
+
+  const eksisterende = loadConfigForSettings();
+  const nyConfig = {
+    userId: String(userId).trim(),
+    username: String(username).trim(),
+    password: password ? String(password) : (eksisterende.password || ''),
+    sortBy: sortBy === 'hylde' ? 'hylde' : 'reol',
+  };
+
+  try {
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify(nyConfig, null, 2));
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: 'Kunne ikke gemme indstillinger: ' + err.message });
+  }
+
+  // Luk den delte FTZ+-session ned og log straks ind igen med de (evt. nye) oplysninger, så
+  // brugeren med det samme kan se om login rent faktisk virker, i stedet for først at opdage
+  // det næste gang de forsøger at hente data.
+  await scraper.closeSession().catch(() => {});
+  try {
+    await scraper.initSession(CONFIG_FILE);
+  } catch (err) {
+    return res.json({ ok: true, loginFejl: err.message });
+  }
+
+  res.json({ ok: true });
+});
+
 // Lukker automations-browseren og hele programmet helt ned (rigtig genstart uden efterladte processer)
 app.post('/api/luk', async (req, res) => {
   res.json({ ok: true });
@@ -190,30 +250,39 @@ app.post('/api/luk', async (req, res) => {
   process.exit(0);
 });
 
-async function start() {
+// Starter serveren. Returnerer et promise der resolver så snart HTTP-serveren lytter (bruges af
+// main.js til at vide hvornår Electron-vinduet kan indlæse dashboardet) — FTZ+ login forberedes
+// i baggrunden uden at blokere det.
+function start() {
   console.log('================================================');
   console.log('  Værkstedsassistenten');
   console.log('================================================\n');
 
-  const server = app.listen(PORT, () => {
-    console.log(`Dashboard klar på http://localhost:${PORT}\n`);
-    exec(`start "" "http://localhost:${PORT}"`);
-  });
+  return new Promise((resolve, reject) => {
+    const server = app.listen(PORT, () => {
+      console.log(`Dashboard klar på http://localhost:${PORT}\n`);
+      if (!IS_ELECTRON) exec(`start "" "http://localhost:${PORT}"`);
 
-  server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-      console.log('Værkstedsassistenten kører allerede — åbner dashboardet i browseren...\n');
-      exec(`start "" "http://localhost:${PORT}"`);
-      process.exit(0);
-    } else {
-      console.error('Kunne ikke starte serveren:', err.message);
-    }
-  });
+      console.log('Forbereder FTZ+ login i baggrunden...\n');
+      scraper.initSession(CONFIG_FILE).catch(err => {
+        console.error('Kunne ikke klargøre FTZ+ session:', err.message);
+      });
 
-  console.log('Forbereder FTZ+ login i baggrunden...\n');
-  await scraper.initSession(CONFIG_FILE).catch(err => {
-    console.error('Kunne ikke klargøre FTZ+ session:', err.message);
+      resolve({ server, port: PORT });
+    });
+
+    server.on('error', (err) => {
+      if (err.code === 'EADDRINUSE' && !IS_ELECTRON) {
+        console.log('Værkstedsassistenten kører allerede — åbner dashboardet i browseren...\n');
+        exec(`start "" "http://localhost:${PORT}"`);
+        process.exit(0);
+      } else {
+        console.error('Kunne ikke starte serveren:', err.message);
+        reject(err);
+      }
+    });
   });
 }
 
-start();
+module.exports = { start, PORT };
+if (require.main === module) start();

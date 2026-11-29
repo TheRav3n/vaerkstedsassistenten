@@ -4,3 +4,4 @@ node_modules/
 config.json
 .claude/
 log.txt
+dist_electron/
