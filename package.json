@@ -1,6 +1,6 @@
 {
   "name": "vaerkstedsassistenten",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "",
   "main": "main.js",
   "scripts": {
@@ -37,7 +37,7 @@
       "CompanyName": "Tim Ravn",
       "FileDescription": "Værkstedsassistenten",
       "ProductName": "Værkstedsassistenten",
-      "ProductVersion": "1.1.0"
+      "ProductVersion": "1.1.1"
     }
   },
   "build": {
